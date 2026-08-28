@@ -1,0 +1,25 @@
+{
+  "name": "scroll-animated-site",
+  "version": "1.0.0",
+  "description": "End-to-end autonomous builder for scroll-animated websites — discovery wizard, Scroll Score blueprint, GSAP + Lenis implementation, and real-browser verification via Playwright MCP.",
+  "author": {
+    "name": "Hemang Joshi",
+    "url": "https://github.com/hemangjoshi37a"
+  },
+  "homepage": "https://github.com/hemangjoshi37a/scroll_animated_webpages_skill",
+  "repository": "https://github.com/hemangjoshi37a/scroll_animated_webpages_skill",
+  "license": "MIT",
+  "skills": "./skills/",
+  "keywords": [
+    "gsap",
+    "scrolltrigger",
+    "lenis",
+    "scroll-animation",
+    "scrollytelling",
+    "awwwards",
+    "playwright",
+    "parallax",
+    "image-sequence",
+    "claude-skill"
+  ]
+}

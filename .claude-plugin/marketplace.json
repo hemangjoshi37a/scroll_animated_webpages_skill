@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "scroll-animated-site",
+  "description": "Build award-winning scroll-animated websites end to end — discovery wizard, Scroll Score blueprint, GSAP + Lenis build, and browser-verified delivery.",
+  "owner": {
+    "name": "Hemang Joshi",
+    "url": "https://github.com/hemangjoshi37a"
+  },
+  "plugins": [
+    {
+      "name": "scroll-animated-site",
+      "source": "./",
+      "description": "End-to-end autonomous builder for scroll-animated websites: wizard → blueprint → assets → build → real-browser verification.",
+      "author": { "name": "Hemang Joshi" },
+      "category": "productivity",
+      "keywords": ["gsap", "scrolltrigger", "lenis", "scroll-animation", "playwright"]
+    }
+  ]
+}
