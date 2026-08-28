@@ -66,6 +66,21 @@ async () => {
 With Lenis, `window.scrollTo` is intercepted — use `window.lenis.scrollTo(y, {
 immediate: true })` instead, so expose the instance as `window.lenis` in dev.
 
+**Expose `ScrollTrigger` on `window` in dev too.** A bundler keeps it
+module-local, so a verifier driving the page from outside sees *zero* triggers
+and every trigger-based check silently passes against nothing — the most
+dangerous kind of green result:
+
+```ts
+if (import.meta.env.DEV) {
+  (window as any).gsap = gsap;
+  (window as any).ScrollTrigger = ScrollTrigger;
+}
+```
+
+`verify-scroll.mjs` warns when it cannot see them rather than reporting a
+vacuous pass, but the fix is to expose them.
+
 **Look at every screenshot.** The point is not that the call succeeded; it is
 whether the page looks the way the Score says it should at that depth. A green
 tool result on a blank page is still a broken page.

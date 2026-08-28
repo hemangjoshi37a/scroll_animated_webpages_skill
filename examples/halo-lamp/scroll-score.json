@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "subject": "Halo — a minimalist desk lamp",
+    "type": "product",
+    "goal": "buy",
+    "stack": "vite-vanilla",
+    "created": "2026-08-28"
+  },
+  "theme": {
+    "bg": "#08080a", "fg": "#f4f4f5", "muted": "#8a8a94", "accent": "#ff8a2a",
+    "font": { "display": "system-ui", "body": "system-ui" },
+    "radius": "18px"
+  },
+  "motion": {
+    "intensity": "cinematic",
+    "smoothScroll": true,
+    "reducedMotion": "degrade",
+    "mobilePinning": false
+  },
+  "beats": [
+    {
+      "id": "hero", "pattern": "media-scrub-sequence", "section": "Hero",
+      "cost": 2.5, "pin": true, "scrub": 0.5, "start": "top top", "end": "+=250%",
+      "asset": { "kind": "sequence", "dir": "/frames/hero", "count": 48, "pad": 3, "ext": "webp" },
+      "overlay": [
+        { "at": 0.00, "el": "h1", "text": "Halo" },
+        { "at": 0.55, "el": ".claim", "text": "Light that knows the room." },
+        { "at": 0.90, "el": ".cta", "text": "Pre-order" }
+      ]
+    },
+    { "id": "statement", "pattern": "text-reveal", "cost": 1 },
+    { "id": "features", "pattern": "sticky-stack", "cost": 2.5,
+      "items": ["Adaptive warmth", "Zero flicker", "Twelve-hour cell"] },
+    { "id": "specs", "pattern": "reveal-on-enter", "cost": 1 },
+    { "id": "buy", "pattern": "text-reveal", "cost": 1 }
+  ],
+  "ambient": ["scroll-progress", "theme-morph"],
+  "totalCost": 8
+}

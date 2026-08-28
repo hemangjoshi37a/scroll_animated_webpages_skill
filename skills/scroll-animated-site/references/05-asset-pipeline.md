@@ -75,9 +75,10 @@ clip, or to a CSS/GSAP transform sequence over a single still.
 # 48 frames, 1600px wide, from an 8s clip → 6 fps
 ffmpeg -i hero.mp4 -vf "fps=6,scale=1600:-2" -q:v 3 frames/%03d.jpg
 
-# WebP at ~q80 — typically 3-5× smaller than JPEG at equal quality
+# WebP at ~q80 — typically 3-5x smaller than JPEG at equal quality.
+# cwebp if installed; otherwise ffmpeg's libwebp, which needs no extra package.
 for f in frames/*.jpg; do
-  cwebp -q 80 "$f" -o "${f%.jpg}.webp" >/dev/null 2>&1
+  cwebp -q 80 "$f" -o "${f%.jpg}.webp" 2>/dev/null     || ffmpeg -loglevel error -y -i "$f" -c:v libwebp -quality 80 "${f%.jpg}.webp"
 done
 rm frames/*.jpg
 du -sh frames/          # must be under 4 MB

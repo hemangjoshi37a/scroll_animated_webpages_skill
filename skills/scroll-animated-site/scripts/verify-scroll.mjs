@@ -78,10 +78,15 @@ for (const vp of VIEWPORTS) {
       else window.scrollTo({ top: target, behavior: 'instant' });
       await new Promise((r) => setTimeout(r, settle));
 
+      // "Should have revealed by now" must match the reveal contract, not mere
+      // intersection: a reveal at `start: 'top 85%'` has legitimately NOT fired
+      // for an element poking into the bottom 15%. Using bare intersection here
+      // reports those as failures and trains you to ignore real ones.
+      const REVEAL_LINE = 0.8;
       const vis = [...document.querySelectorAll('[data-reveal],[data-beat]')]
         .filter((el) => {
           const r = el.getBoundingClientRect();
-          return r.top < window.innerHeight && r.bottom > 0;
+          return r.top < window.innerHeight * REVEAL_LINE && r.bottom > 0;
         })
         .map((el) => ({
           id: el.id || el.dataset.beat || el.className,
@@ -89,6 +94,7 @@ for (const vp of VIEWPORTS) {
         }));
 
       return {
+        stExposed: typeof window.ScrollTrigger !== 'undefined',
         scrollY: Math.round(window.scrollY),
         docHeight: document.body.scrollHeight,
         overflowX:
@@ -112,6 +118,13 @@ for (const vp of VIEWPORTS) {
       seenTriggers.set(t.id, Math.max(prev, t.progress));
     }
 
+    if (!state.stExposed && depth === 0) {
+      notes.push(`${vp.name}: window.ScrollTrigger not exposed — trigger checks skipped`);
+      console.log('  ! ScrollTrigger is not on window, so trigger state cannot be');
+      console.log('    read. Bundlers keep it module-local; expose it in dev:');
+      console.log('    if (import.meta.env.DEV) window.ScrollTrigger = ScrollTrigger;');
+    }
+
     if (state.overflowX) fail(`${vp.name} @${pct}%: horizontal overflow`);
 
     const invisible = state.visible.filter((v) => v.opacity < 0.05);
@@ -132,6 +145,9 @@ for (const vp of VIEWPORTS) {
   }
 
   // Every trigger should complete by the bottom of the page.
+  if (seenTriggers.size === 0) {
+    notes.push(`${vp.name}: no ScrollTriggers observed — completeness NOT verified`);
+  }
   for (const [id, maxProgress] of seenTriggers) {
     if (maxProgress < 0.9) {
       fail(`${vp.name}: trigger "${id}" never completed (max ${maxProgress})`);
@@ -192,6 +208,11 @@ const report = {
 await writeFile(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
 
 console.log('\n' + '─'.repeat(60));
+if (notes.length) {
+  console.log('Notes (checks that could not run):');
+  [...new Set(notes)].forEach((n) => console.log(`  ! ${n}`));
+  console.log('');
+}
 if (failures.length) {
   console.log(`✗ ${failures.length} failure(s). Screenshots + report.json in ${OUT}/`);
   console.log('  Review the screenshots — some failures are only visible.');

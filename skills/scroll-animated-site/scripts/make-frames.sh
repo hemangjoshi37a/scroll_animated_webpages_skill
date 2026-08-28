@@ -26,14 +26,24 @@ ffmpeg -loglevel error -i "$SRC" \
   -frames:v "$FRAMES" -q:v 2 \
   "$OUT/%03d.jpg"
 
+# WebP via cwebp if present, else ffmpeg's libwebp (ffmpeg is already required,
+# so this path almost always works and avoids an extra system package).
 if command -v cwebp >/dev/null; then
   for f in "$OUT"/*.jpg; do
     cwebp -quiet -q "$QUALITY" "$f" -o "${f%.jpg}.webp"
   done
   rm -f "$OUT"/*.jpg
   EXT=webp
+elif [ -n "$(ffmpeg -hide_banner -encoders 2>/dev/null | grep libwebp || true)" ]; then
+  echo "  (cwebp not found — encoding WebP with ffmpeg libwebp)"
+  for f in "$OUT"/*.jpg; do
+    ffmpeg -loglevel error -y -i "$f" -c:v libwebp -quality "$QUALITY" "${f%.jpg}.webp"
+  done
+  rm -f "$OUT"/*.jpg
+  EXT=webp
 else
-  echo "! cwebp not found (apt install webp) — keeping JPEG, expect ~3x weight"
+  echo "! No WebP encoder (install 'webp', or use an ffmpeg build with libwebp)"
+  echo "  keeping JPEG — expect roughly 3x the weight"
   EXT=jpg
 fi
 
