@@ -1,6 +1,6 @@
 ---
 name: scroll-animated-site
-description: Build award-winning scroll-animated websites end to end. Runs a discovery wizard (person / product / company / event / cause), compiles a Scroll Score blueprint, scaffolds the project, implements GSAP ScrollTrigger + Lenis motion, then verifies it in a real browser with Playwright MCP and fixes what it finds. Use when the user wants a scroll animation site, scroll-driven landing page, Apple-style product scroll, awwwards-style site, scrollytelling, parallax or pinned sections, or an image-sequence scroll effect.
+description: Build award-winning scroll-animated websites end to end. Runs a discovery wizard (person / product / company / event / cause), compiles a Scroll Score blueprint, scaffolds the project, implements GSAP ScrollTrigger motion (optional Lenis smooth scroll), then verifies it in a real browser with Playwright MCP and fixes what it finds. Use when the user wants a scroll animation site, scroll-driven landing page, Apple-style product scroll, awwwards-style site, scrollytelling, parallax or pinned sections, or an image-sequence scroll effect.
 license: MIT
 ---
 
@@ -8,6 +8,16 @@ license: MIT
 
 Take a topic and a subject from the user and ship a complete, verified,
 scroll-driven website — without handing the work back mid-way.
+
+## Before you start: is this a new site or a retrofit?
+
+Adding motion to a page that already ranks is a **different job** with different
+risks — the scroll budget must include the existing page height, and a pin is
+dead scroll distance on a page someone is scanning to make a decision. Default to
+building at a **separate showcase URL** and linking to it; convert in place only
+when the page has no traffic to lose and its job is impression rather than
+reference. Always take a byte-for-byte backup first and hand the user the restore
+command. Read `references/08-failure-modes.md` §3 before agreeing to a retrofit.
 
 ## The pipeline
 
@@ -71,7 +81,7 @@ what scrubs, over what distance, and what moves.
 {
   "meta":  { "subject": "…", "type": "product", "goal": "…", "stack": "vite-vanilla" },
   "theme": { "bg": "#0a0a0a", "fg": "#fafafa", "accent": "#ff4d17", "font": { … } },
-  "motion":{ "intensity": "cinematic", "smoothScroll": true, "reducedMotion": "degrade" },
+  "motion":{ "intensity": "cinematic", "smoothScroll": false, "reducedMotion": "degrade" },
   "beats": [
     { "id": "hero", "pattern": "media-scrub-sequence", "pin": true,
       "scrub": 1, "start": "top top", "end": "+=200%", "frames": 48, … },
@@ -115,11 +125,19 @@ usable; blowing it is the single most common failure of this pattern.
 
 ## Phase 4 — SCAFFOLD
 
-Default stack, unless the user named one: **Vite + vanilla TS + GSAP + Lenis**.
-It has no framework lifecycle to fight, and ScrollTrigger bugs in React are
-almost always cleanup bugs. Use Next.js/React only when the user asks or the
+Default stack, unless the user named one: **Vite + vanilla TS + GSAP**. It has
+no framework lifecycle to fight, and ScrollTrigger bugs in React are almost
+always cleanup bugs. Use Next.js/React only when the user asks or the
 project needs routing, and then use `useGSAP()` for cleanup — never bare
 `useEffect`.
+
+**Smooth scroll (Lenis) is OPT-IN — it is no longer part of the default stack.**
+Add it only when the user asks for smooth or inertial scrolling by name. It
+replaces native scrolling with its own animated position, and when it feels even
+slightly wrong the whole page reads as broken — this is the single most common
+reason a technically-correct build gets rejected. ScrollTrigger's `scrub` already
+gives you the eased, cinematic feel people usually mean by "smooth".
+See `references/08-failure-modes.md` §1.
 
 → **Read `references/07-stack-setup.md`** for scaffolds and exact commands.
 
@@ -162,12 +180,17 @@ The five that break builds most often:
 
 1. **One ScrollTrigger per timeline, on the timeline** — never on a child tween,
    never nested inside a parent timeline.
-2. **Lenis and GSAP share one loop.** `lenis.on('scroll', ScrollTrigger.update)`
-   + `gsap.ticker.add(t => lenis.raf(t * 1000))` + `gsap.ticker.lagSmoothing(0)`.
+2. **If — and only if — you added Lenis, it shares GSAP's loop.**
+   `lenis.on('scroll', ScrollTrigger.update)` +
+   `gsap.ticker.add(t => lenis.raf(t * 1000))` + `gsap.ticker.lagSmoothing(0)`.
    Never add a separate `requestAnimationFrame` loop for Lenis.
 3. **`ease: "none"`** on any tween driving `containerAnimation` or a media scrub.
 4. **`scrub` or `toggleActions`, never both** on the same trigger.
 5. **`ScrollTrigger.refresh()`** after fonts and images load — not just on resize.
+6. **Before any pin, walk the ancestors for `transform` / `filter` / `contain`.**
+   Any of them silently breaks `position: fixed`, so the pin is created, reports
+   `pin: true`, and does nothing. Remove the property or set
+   `pinType: 'transform'`. See `08-failure-modes.md` §2.
 
 Animate `transform` and `opacity` only. Anything that touches `top`, `left`,
 `width`, `height`, or `margin` on scroll will drop frames.
@@ -182,6 +205,8 @@ collapse, triggers fire at the wrong depth, and frames go missing only in a real
 browser at a real viewport.
 
 → **Read `references/06-verification.md`** for the full loop and the check list.
+→ **Read `references/08-failure-modes.md`** — failures that pass every automated
+check. Read it before Phase 4, not after something breaks.
 
 Start the dev server, then drive it with Playwright MCP:
 
@@ -198,6 +223,11 @@ Sweep **0 %, 15 %, 30 %, 50 %, 70 %, 85 %, 100 %** of page height at desktop and
 mobile. At each stop, screenshot and look at it. You are checking that the page
 *looks* right, not merely that it threw no errors.
 
+**Drive the page with REAL input** — `mouse.wheel()` or key presses, never
+`window.scrollTo`. Synthetic scrolling is swallowed by scroll-hijacking
+libraries, which is precisely the failure you need to catch. If three wheel
+notches do not move the page, it is broken no matter what the assertions say.
+
 Fail the run and fix if any of these is true:
 
 - A console error, or any `ScrollTrigger` warning
@@ -208,6 +238,10 @@ Fail the run and fix if any of these is true:
 - Horizontal overflow at 390px wide
 - `markers: true` surviving anywhere in the source
 - No `prefers-reduced-motion` fallback
+- Three real wheel notches do not visibly move the page
+- A pin whose stage still tracks scroll (assert `|rect.top| < 10` inside the range)
+- Scrubbed media reaching its end before ~90% of its pin
+- More than ~40 wheel notches to reach the primary CTA
 
 Loop fix → re-verify until clean, up to **5 rounds**. If something still fails
 after 5, ship the rest, disable that one beat behind a flag, and say so plainly

@@ -1,6 +1,6 @@
 {
   "name": "scroll-animated-site",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "End-to-end autonomous builder for scroll-animated websites — discovery wizard, Scroll Score blueprint, GSAP + Lenis implementation, and real-browser verification via Playwright MCP.",
   "author": {
     "name": "Hemang Joshi",

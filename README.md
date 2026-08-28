@@ -170,10 +170,11 @@ skills/scroll-animated-site/
     01-discovery-wizard.md      question bank, branch by branch
     02-scroll-score.md          blueprint schema + scroll budgeting
     03-pattern-library.md       12 patterns, copy-ready
-    04-gsap-rules.md            the eight rules that break builds
+    04-gsap-rules.md            the nine rules that break builds
     05-asset-pipeline.md        AI render → video → frames → WebP
     06-verification.md          the browser loop and check list
     07-stack-setup.md           Vite / Next scaffolds, motion runtime
+    08-failure-modes.md         failures that pass every automated check
   scripts/
     make-frames.sh              video → budget-enforced WebP sequence
     optimize-video.sh           all-keyframe re-encode for scrubbing
@@ -189,10 +190,26 @@ every former Club plugin — SplitText, ScrollSmoother, MorphSVG. `npm install
 gsap` gets all of it, no licence key. Verified: a plain install ships
 `SplitText.js`, `ScrollSmoother.js`, `MorphSVGPlugin.js`.
 
-**Lenis and GSAP must share one loop.** `lenis.on('scroll',
+**Smooth scroll is opt-in, not the default.** Lenis replaces the browser's
+scroll with its own animated position, and when it feels even slightly off the
+whole page reads as broken — before anyone notices the animation. Native scroll
+plus `scrub` already feels cinematic. Add Lenis only when it is asked for by
+name, and remove it first when a page "feels weird".
+
+**If you do use Lenis, it must share GSAP's loop.** `lenis.on('scroll',
 ScrollTrigger.update)` + `gsap.ticker.add(t => lenis.raf(t * 1000))` +
 `gsap.ticker.lagSmoothing(0)`. A separate `requestAnimationFrame` for Lenis is
 the root cause of nearly every jitter, drift and lag report.
+
+**A transformed ancestor silently kills every pin.** Pinning uses `position:
+fixed`; any ancestor with `transform`, `filter` or `contain` becomes its
+containing block. The pin reports success and does nothing. Even an identity
+`matrix(1,0,0,1,0,0)` from a page-fade class is enough. Walk the ancestors, or
+set `pinType: 'transform'`.
+
+**Verify with real input.** `window.scrollTo()` is swallowed by scroll-hijacking
+libraries. If a programmatic scroll gets overridden, that is a defect report, not
+a test-harness quirk — drive the page with `mouse.wheel()` instead.
 
 **`end: 'max'`, never a measurement.** ScrollTrigger strips pin spacers while
 refreshing, so any `end` that reads document height sees the *pre-pin* height —

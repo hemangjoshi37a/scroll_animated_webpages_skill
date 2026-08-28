@@ -32,7 +32,7 @@ interminable.
 
   "motion": {
     "intensity":     "cinematic",   // cinematic | balanced | restrained
-    "smoothScroll":  true,          // Lenis
+    "smoothScroll":  false,         // Lenis — OPT-IN. true only if the user asked for smooth scroll
     "reducedMotion": "degrade",     // degrade | none
     "mobilePinning": false          // pin on <768px? default false
   },

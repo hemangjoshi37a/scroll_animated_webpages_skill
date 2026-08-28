@@ -22,7 +22,7 @@ never work around a licence that no longer exists.
 
 ---
 
-## The eight hard rules
+## The nine hard rules
 
 ### 1 · ScrollTrigger belongs on the timeline, never on a child
 
@@ -37,7 +37,10 @@ gsap.timeline({ scrollTrigger: { … } }).to('.a', { x: 100 });
 Nor may a ScrollTriggered animation be nested inside a parent timeline.
 ScrollTriggers live on top-level animations only.
 
-### 2 · One loop for Lenis and GSAP
+### 2 · One loop for Lenis and GSAP — *if* you are using Lenis at all
+
+Smooth scroll is opt-in (see `08-failure-modes.md` §1). Prefer native scroll;
+`scrub` already gives you the eased feel. When the user has asked for it:
 
 ```js
 lenis.on('scroll', ScrollTrigger.update);
@@ -101,7 +104,22 @@ Refresh runs in creation order. When you can't create top-to-bottom (async
 sections, route transitions), set `refreshPriority` — lowest number for the
 section highest on the page. Wrong order corrupts pin spacing.
 
-### 8 · Never animate the pinned element
+### 8 · A transformed ancestor breaks every pin — check before pinning
+
+Pinning uses `position: fixed`. Any ancestor with `transform`, `filter`,
+`perspective`, `backdrop-filter`, `will-change: transform`, `contain:
+paint/layout`, or `container-type` creates a containing block and fixed
+positioning resolves against it instead of the viewport.
+
+Nothing throws. `pin: true` is reported, a `.pin-spacer` appears, and the
+section scrolls away anyway while the scrub keeps running. An **identity**
+transform (`matrix(1,0,0,1,0,0)`) from a page-fade class is enough to cause it.
+
+Walk the ancestor chain before building a pinned beat. Remove the property, or
+set `pinType: 'transform'`. Then assert the pin actually held — during the range
+the stage's `getBoundingClientRect().top` must stay near 0, not track scroll.
+
+### 9 · Never animate the pinned element
 
 Pin a wrapper; animate its children. Animating the pinned element itself fights
 the transform ScrollTrigger applies to hold it in place.
@@ -212,6 +230,9 @@ useGSAP(() => {
 | Animation never fires | Trigger element has no height, or was created before it existed |
 | Fires at the wrong depth | Stale positions — `refresh()` after fonts/images |
 | Pin jumps / jitters | Second rAF loop for Lenis, or pinning on mobile |
+| Pin reports created but does nothing | `transform`/`filter`/`contain` on an ancestor breaks `position: fixed` — use `pinType: 'transform'` |
+| Page ignores the wheel / feels laggy | Smooth-scroll library hijacking scroll — drop Lenis, or lower `duration` |
+| `window.scrollTo` has no effect | Same cause; treat as a defect, not a test-harness quirk |
 | Sections overlap | Two pinned ranges overlapping, or `pinSpacing: false` |
 | Scrub feels laggy | An ease other than `none` |
 | Works, then breaks on resize | Missing `invalidateOnRefresh` on functional start/end |

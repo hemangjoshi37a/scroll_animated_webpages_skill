@@ -63,8 +63,11 @@ async () => {
 }
 ```
 
-With Lenis, `window.scrollTo` is intercepted — use `window.lenis.scrollTo(y, {
-immediate: true })` instead, so expose the instance as `window.lenis` in dev.
+If `window.scrollTo` is intercepted and does nothing, a smooth-scroll library
+is holding the scroll position. **That is a finding, not an obstacle** — the same
+grip fights a real user's wheel. Do not route around it with
+`window.lenis.scrollTo(...)` and call the page verified; verify with real
+`mouse.wheel()` input and question whether smooth scroll belongs here at all.
 
 **Expose `ScrollTrigger` on `window` in dev too.** A bundler keeps it
 module-local, so a verifier driving the page from outside sees *zero* triggers
@@ -195,3 +198,29 @@ End with:
 5. **How to run it** — the dev command, where content lives, how to swap assets
 
 Never write "should work". Either it was verified, or say it wasn't.
+
+
+---
+
+## The feel gate (blocking)
+
+Geometry proves the animation is correct. It cannot prove the page is usable.
+Every failure in `08-failure-modes.md` passed its geometric assertions.
+
+**Drive with real trusted input.** `window.scrollTo()` and synthetic `WheelEvent`s
+are swallowed by scroll-hijacking libraries — use `mouse.wheel()` or real key
+presses.
+
+If a programmatic scroll gets overridden (you ask for 1744 and read back 1), that
+is **not** an instrumentation quirk to work around. It means a library is holding
+scroll hard enough to fight the user's wheel. Report it as a defect.
+
+| Check | Fail condition |
+|---|---|
+| Three wheel notches from rest | page does not visibly move |
+| Wheel notches to reach the CTA | more than ~40 |
+| Pin held | `|stage.top|` >= 10 anywhere inside the pin range |
+| Scrubbed media vs pin length | media completes before ~90% of the pin |
+| Escape from a pin | `End` does not reach the footer |
+
+A clean console and correct screenshots do not override this table.

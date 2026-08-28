@@ -16,7 +16,7 @@ or existing components. Then `useGSAP()` is mandatory.
 ```bash
 npm create vite@latest . -- --template vanilla-ts
 npm install
-npm install gsap lenis
+npm install gsap          # add `lenis` ONLY if the user asked for smooth scroll
 ```
 
 ```
@@ -24,7 +24,7 @@ src/
   main.ts          # entry: content → DOM → motion
   content.ts       # ALL copy and asset paths — the only file a client edits
   motion/
-    index.ts       # boot: Lenis + GSAP wiring, reduced-motion gate
+    index.ts       # boot: GSAP wiring, reduced-motion gate (+ Lenis only if opted in)
     beats/         # one file per beat in the Score
   styles/
     base.css       # reset, tokens, typography
@@ -44,34 +44,14 @@ This file is the same in every build. Get it right once.
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
-import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
 export const prefersReduced =
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function initSmoothScroll() {
-  if (prefersReduced) return null;
+// Native scroll is the default. Everything below runs without it.
 
-  const lenis = new Lenis({ duration: 1.1, smoothWheel: true });
-
-  // ONE loop. Never add a separate requestAnimationFrame for Lenis.
-  lenis.on('scroll', ScrollTrigger.update);
-  gsap.ticker.add((time) => lenis.raf(time * 1000));   // seconds → ms
-  gsap.ticker.lagSmoothing(0);
-
-  // Route in-page anchors through Lenis, or they fight it
-  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      const id = a.getAttribute('href')!;
-      if (id.length > 1) { e.preventDefault(); lenis.scrollTo(id); }
-    });
-  });
-
-  if (import.meta.env.DEV) (window as any).lenis = lenis;  // for verification
-  return lenis;
-}
 
 /** Refresh only once layout has genuinely settled. */
 export async function refreshWhenReady() {
@@ -89,14 +69,57 @@ export function killAll() {
 }
 ```
 
+### `src/motion/smooth.ts` — OPT-IN, only if the user asked for smooth scroll
+
+Do not add this file by default. Lenis replaces the browser's scroll with its own
+animated position; when it feels even slightly off, the entire page reads as
+broken, and that judgement arrives before anyone notices the animation you built.
+Native scroll plus `scrub` already feels cinematic.
+
+Add it only on an explicit request for smooth/inertial scrolling — and if the
+user then says the page "feels weird" or "laggy", delete this file first, before
+touching anything else.
+
+```ts
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { prefersReduced } from './index';
+
+export function initSmoothScroll() {
+  if (prefersReduced) return null;
+
+  // Keep duration low. Above ~1.2 the page stops answering the wheel.
+  const lenis = new Lenis({ duration: 0.9, smoothWheel: true });
+
+  // ONE loop. Never add a separate requestAnimationFrame for Lenis.
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((time) => lenis.raf(time * 1000));   // seconds → ms
+  gsap.ticker.lagSmoothing(0);
+
+  // Route in-page anchors through Lenis, or they fight it
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const id = a.getAttribute('href')!;
+      if (id.length > 1) { e.preventDefault(); lenis.scrollTo(id); }
+    });
+  });
+
+  if (import.meta.env.DEV) (window as any).lenis = lenis;  // for verification
+  return lenis;
+}
+```
+
 ### `src/main.ts`
 
 ```ts
 import './styles/base.css';
-import { initSmoothScroll, refreshWhenReady, prefersReduced } from './motion';
+import { refreshWhenReady, prefersReduced } from './motion';
 import { buildBeats, settleStaticStates } from './motion/beats';
 
-initSmoothScroll();
+// Native scroll — nothing to initialise. If (and only if) the user asked for
+// smooth scroll, add: import { initSmoothScroll } from './motion/smooth';
+//                    initSmoothScroll();
 
 if (prefersReduced) {
   settleStaticStates();     // jump every element to its final state
@@ -114,7 +137,7 @@ Reduced motion is decided **once, at boot** — not checked inside each beat.
 ## React / Next.js
 
 ```bash
-npm install gsap @gsap/react lenis
+npm install gsap @gsap/react     # add `lenis` ONLY if the user asked for smooth scroll
 ```
 
 ```tsx
